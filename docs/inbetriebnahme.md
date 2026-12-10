@@ -39,13 +39,17 @@ Labornetzteil 5,0 V, Strombegrenzung 150 mA, über USB-C-Breakout an J101 (VBUS/
 
 Jede Domäne hat einen eigenen RP2040 mit eigenem Flash. Beide erhalten **dasselbe** Abbild `release/firmware/deskhop.uf2`; die Rolle (A/B) erkennt die Firmware selbst (Upstream-Verfahren `board_autoprobe`: A sieht an GP13 den Ausgang des ISO7721, bei B ist GP13 offen).
 
-1. Prüfstift/Pinzette: TP105 (BOOT) mit TP104 (GND) verbinden.
-2. USB-C-Kabel von J101 zum PC stecken, dann die Brücke lösen. Es erscheint das Laufwerk `RPI-RP2`.
+1. **Erstes Flashen (Flash leer, so liefert JLC):** Der RP2040 findet kein gültiges Programm und startet laut Datenblatt von selbst den USB-Bootloader. USB-C-Kabel von J101 zum PC stecken, es erscheint das Laufwerk `RPI-RP2` (an DeskHop-C noch nicht beobachtet).
+2. Nur falls kein Laufwerk erscheint oder für eine Notfall-Wiederherstellung: TP105 (BOOT) mit TP104 (GND) verbinden, Kabel stecken, Brücke lösen.
 3. `deskhop.uf2` auf das Laufwerk kopieren; der RP2040 startet neu.
 4. Dasselbe für Domäne B über TP205/TP204 und J201.
 5. Alternativ SWD über TP101 (SWCLK), TP102 (SWDIO), TP103 (RUN), TP104 (GND) mit Debugprobe und `openocd -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c "program deskhop.elf verify reset exit"`.
 
-Spätere Updates: Upstream-Mechanismus (Konfigurationsmodus, Firmware-Übertragung zur Gegenstelle) bleibt unverändert erhalten; nicht auf DeskHop-C-Hardware getestet.
+Spätere Updates (Upstream-Mechanismus unverändert, auf DeskHop-C-Hardware nicht getestet):
+
+- **Konfigurationsmodus:** Linke Strg + rechte Umschalt + C + O. Die Seite mit der Tastatur (A) meldet sich als Laufwerk `DESKHOP`; `deskhop.uf2` daraufkopieren. A prüft und schreibt das Abbild und überträgt es dann über die Verbindung durch den ISO7721 an B. Die LED blinkt währenddessen.
+- **Bootloader per Tastenkombination:** Linke + rechte Umschalt + A startet A in den USB-Bootloader (Laufwerk `RPI-RP2` an PC A), linke + rechte Umschalt + B entsprechend B (Laufwerk an PC B).
+- Notweg ohne funktionierende Firmware: BOOT-Prüfpunkt (siehe oben).
 
 Firmware selbst bauen: `firmware/build.sh` (Docker, Debian trixie, arm-none-eabi-gcc 14.2). Hosttests der Stromlogik: siehe `docs/pruefbericht.md`.
 

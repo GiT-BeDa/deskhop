@@ -30,8 +30,10 @@ als Einstellgrößen oben in der Datei). Außenmaß 64,8 × 58,8 × 20,8 mm.
 
 ## Zusammenbau
 
-1. **Vorher Firmware aufspielen** (BOOT-Pad TP105/TP205 auf GND, siehe `docs/inbetriebnahme.md`): im
-   geschlossenen Gehäuse sind die Pads nicht erreichbar.
+1. Erstes Flashen geht auch im geschlossenen Gehäuse (leerer Flash startet den USB-Bootloader von selbst),
+   Updates per Tastenkombination (`docs/inbetriebnahme.md`). Nur die Notfall-Wiederherstellung über die
+   BOOT-Prüfpunkte TP105/TP205 braucht das offene Gehäuse – deshalb das erste Flashen und die Messungen am
+   Erstmuster vor dem Einbau.
 2. Platine in die Wanne legen (USB-C nach hinten), Deckel aufsetzen, zwei Schrauben M3 × 10 von unten.
 3. Je einen Stecker in alle vier Ports stecken: rastet er ganz ein, passt der Ausschnitt.
 
