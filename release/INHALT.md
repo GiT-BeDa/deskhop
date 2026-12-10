@@ -20,7 +20,7 @@ Stand: 2026-12-10. Prüfsummen: `SHA256SUMS` (prüfen mit `sha256sum -c SHA256SU
 | `doku/kupfer_oben.pdf` | 346.963 B | `014b6222b9ab` | Kupferlagen als PDF | exportiert |
 | `doku/kupfer_unten.pdf` | 195.086 B | `76a47a893ebb` | Kupferlagen als PDF | exportiert |
 | `doku/schaltplan.pdf` | 802.724 B | `6eb9ac95eddb` | Schaltplan | ERC geprüft |
-| `fertigung/bom_jlc.csv` | 2.480 B | `8a1ceca60f69` | Stückliste im JLC-Format (LCSC-Nummern) | aus Entwurfsquelle erzeugt |
+| `fertigung/bom_jlc.csv` | 2.480 B | `dc571339c9f5` | Stückliste im JLC-Format (LCSC-Nummern) | aus Entwurfsquelle erzeugt |
 | `fertigung/cpl_jlc.csv` | 4.132 B | `c064dcbb436b` | Bestückungsdaten (Pick&Place) | erzeugt; Drehlagen in JLC-Vorschau prüfen |
 | `fertigung/drehlagen_pruefliste.md` | 4.526 B | `5b3e9d955b58` |  |  |
 | `fertigung/gerber/deskhop-c-B_Cu.gbl` | 263.031 B | `5853ece64d85` | Einzeldateien Gerber/Excellon/Bohrplan | exportiert |

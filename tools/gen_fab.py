@@ -45,6 +45,9 @@ with open(os.path.join(OUT, "bom_jlc.csv"), "w", newline="") as f:
     w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #", "Manufacturer", "MPN", "Quantity"])
     for key, refs in groups.items():
         sym, foot, val, mpn, maker, lcsc = design.PARTS[key]
+        # JLC liest die BOM nicht als UTF-8 (aus „ä“ wurde „盲“): nur ASCII schreiben
+        val = val.translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss", "Ω": "R"}))
+        assert val.isascii(), f"Nicht-ASCII im BOM-Kommentar: {val!r}"
         w.writerow([val, ",".join(refs), foot.split(":")[1], lcsc, maker, mpn, len(refs)])
 with open(os.path.join(OUT, "cpl_jlc.csv"), "w", newline="") as f:
     w = csv.writer(f)
