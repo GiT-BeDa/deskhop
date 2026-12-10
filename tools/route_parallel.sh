@@ -6,13 +6,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 N=${PF_VARIANTS:-6}
+V=${VAR:-build/var}            # Arbeitsordner der Varianten
+B=${BASE:-hw/deskhop-c.kicad_pcb}   # unverlegte Basis
 OFF=${SEED_OFF:-0}
-[ "$OFF" = 0 ] && rm -rf build/var
-mkdir -p build/var
-cp hw/deskhop-c.kicad_pcb build/var/basis.kicad_pcb 2>/dev/null || true
+[ "$OFF" = 0 ] && rm -rf $V
+mkdir -p $V
+cp $B $V/basis.kicad_pcb 2>/dev/null || true
 for k in $(seq $OFF $((OFF + N - 1))); do
-  d=build/var/v$k; mkdir -p $d
-  cp build/var/basis.kicad_pcb $d/deskhop-c.kicad_pcb
+  d=$V/v$k; mkdir -p $d
+  cp $V/basis.kicad_pcb $d/deskhop-c.kicad_pcb
   cp hw/deskhop-c.kicad_pro hw/deskhop-c.kicad_dru hw/deskhop-c.kicad_sch hw/fp-lib-table hw/sym-lib-table $d/
   ln -s ../../../hw/lib $d/lib
   (
@@ -25,10 +27,11 @@ for k in $(seq $OFF $((OFF + N - 1))); do
   ) &
 done
 wait
-python3 - <<'PY'
-import json, sys, shutil, glob
+[ -n "${NO_PICK:-}" ] && exit 0
+V=$V python3 - <<'PY'
+import json, sys, shutil, glob, os
 best = None
-for d in sorted(glob.glob("build/var/v*"), key=lambda x: int(x.rsplit("v", 1)[1])):
+for d in sorted(glob.glob(os.environ["V"] + "/v*"), key=lambda x: int(x.rsplit("v", 1)[1])):
     k = int(d.rsplit("v", 1)[1])
     try:
         j = json.load(open(f"{d}/drc.json"))
@@ -43,7 +46,7 @@ for d in sorted(glob.glob("build/var/v*"), key=lambda x: int(x.rsplit("v", 1)[1]
         best = (sc, k)
 if best is None:
     sys.exit("keine Variante auswertbar")
-k = best[1]; d = f"build/var/v{k}"
+k = best[1]; d = f"{os.environ['V']}/v{k}"
 shutil.copy(f"{d}/deskhop-c.kicad_pcb", "hw/deskhop-c.kicad_pcb")
 for f in ("drc.json", "routing.json", "router2.log"):
     shutil.copy(f"{d}/{f}", f"build/{f}")

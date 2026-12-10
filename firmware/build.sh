@@ -2,7 +2,6 @@
 # Baut die DeskHop-C-Firmware reproduzierbar in einem Debian-Container (nichts wird auf dem Host installiert).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-[ -d "$HERE/deskhop" ] || "$HERE/get_upstream.sh"
 docker run --rm -v "$HERE":/fw -w /fw debian:trixie bash -c '
   set -e
   apt-get update -qq >/dev/null

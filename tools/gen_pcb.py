@@ -50,6 +50,48 @@ def rect_zone(board, net, layer, x0, y0, x1, y1, name, rule=False, prio=0):
     return z
 
 
+def optimize_b_rotations(board, pos):
+    """Domäne B ist gespiegelt platziert. Je B-Bauteil (außer Steckverbindern/Prüfpunkten) die Drehung aus
+    {-r, 180-r} der A-Vorlage wählen, die die Luftlinien zu den Partnerpads minimiert (gleiche Gehäusefläche).
+    Zweipolige Bauteile bleiben bei 180-r: das ist ihr exaktes Spiegelbild (ROT_MINPADS=2 bezieht sie ein)."""
+    fps = {f.GetReference(): f for f in board.GetFootprints()}
+    def cost(fp):
+        c = 0.0
+        for pad in fp.Pads():
+            net = pad.GetNetname()
+            if not net or net.startswith("GND") or net.startswith("unconnected"):
+                continue
+            p = pad.GetPosition(); best = None
+            for other in board.GetPads():
+                if other.GetNetname() != net or other.GetParentFootprint() is fp:
+                    continue
+                q = other.GetPosition(); d = ((p.x - q.x) ** 2 + (p.y - q.y) ** 2) ** 0.5
+                best = d if best is None or d < best else best
+            c += best or 0.0
+        return c
+    changed = 0
+    for _ in range(2):
+        for ref, fp in sorted(fps.items()):
+            if not (len(ref) > 1 and ref.rstrip("0123456789")[-1:].isalpha()):
+                continue
+            num = ref[len(ref.rstrip("0123456789")):]
+            letter = ref.rstrip("0123456789")
+            if ref in placement.B_FIXED:
+                continue
+            if not num.startswith("2") or letter in ("J", "TP", "H") or len(fp.Pads()) < int(os.environ.get("ROT_MINPADS", "3")):
+                continue
+            ra = placement.all_positions()[letter + "1" + num[1:]][2]
+            opts = sorted({(-ra) % 360, (180 - ra) % 360})
+            res = []
+            for o in opts:
+                fp.SetOrientationDegrees(o); res.append((cost(fp), o))
+            c, o = min(res)
+            if o != pos[ref][2]:
+                changed += 1
+            fp.SetOrientationDegrees(o); pos[ref] = (pos[ref][0], pos[ref][1], o)
+    print("B-Drehungen angepasst:", changed)
+
+
 def main():
     out = os.path.join(ROOT, "hw", "deskhop-c.kicad_pcb")
     board = pcbnew.NewBoard(out)
@@ -107,6 +149,7 @@ def main():
                 pad.SetNet(nets[n])
     if missing:
         raise SystemExit("ohne Platzierung: " + ", ".join(missing))
+    optimize_b_rotations(board, pos)
     # Massevias im Exposed Pad der RP2040 (4 Stück in den Ecken, 0,6/0,3 mm) – vor dem Routing, damit der Router sie kennt.
     # Die Mitte bleibt auf der Unterseite als Entflechtungskanal frei.
     for ref, gnd in (("U104", "GND_A"), ("U204", "GND_B")):
@@ -136,7 +179,8 @@ def main():
     for txt, x, y, layer, size, ang in [
         ("DeskHop-C " + design.REVISION, placement.XC, 20.0, pcbnew.B_SilkS, 1.0, 90),
         ("Trennung 4 mm", placement.XC, 20.0, pcbnew.F_SilkS, 0.8, 90),
-        ("PC A", 16.6, 1.2, pcbnew.F_SilkS, 0.9, 0), ("PC B", W - 16.6, H - 1.2, pcbnew.F_SilkS, 0.9, 0),
+        ("PC A", 16.6, 1.2, pcbnew.F_SilkS, 0.9, 0), ("PC B", 45.4, 1.2, pcbnew.F_SilkS, 0.9, 0),
+        ("Tastatur/Maus", 18.4, 47.6, pcbnew.F_SilkS, 0.8, 90), ("Tastatur/Maus", W - 18.4, 47.6, pcbnew.F_SilkS, 0.8, 90),
     ]:
         t = pcbnew.PCB_TEXT(board)
         t.SetText(txt); t.SetPosition(P(x, y)); t.SetLayer(layer); t.SetTextAngleDegrees(ang)
@@ -152,6 +196,8 @@ def main():
         bb = fp.GetCourtyard(pcbnew.F_CrtYd).BBox() if fp.GetCourtyard(pcbnew.F_CrtYd).OutlineCount() else fp.GetBoundingBox(False, False)
         boxes.append((fp.GetReference(), pcbnew.ToMM(bb.GetLeft()) - OX, pcbnew.ToMM(bb.GetTop()) - OY,
                       pcbnew.ToMM(bb.GetRight()) - OX, pcbnew.ToMM(bb.GetBottom()) - OY))
+    import json as _j
+    _j.dump(boxes, open(os.path.join(ROOT, "build", "boxes.json"), "w"))
     issues = []
     for i in range(len(boxes)):
         r, a0, b0, a1, b1 = boxes[i]

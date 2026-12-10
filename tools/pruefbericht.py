@@ -21,7 +21,7 @@ def txt(p):
         return None
 
 
-L = ["# Prüfbericht DeskHop-C (Rev. C1)\n",
+L = ["# Prüfbericht DeskHop-C (Rev. C2)\n",
      f"Erstellt: {datetime.date.today().isoformat()} durch `tools/pruefbericht.py` aus den Prüfausgaben im Ordner `build/`.\n",
      "Evidenzstufen: **berechnet** · **simuliert** · **kompiliert** · **geometrisch geprüft** (KiCad ERC/DRC) · **gemessen**. "
      "Gemessen wurde nichts; es existiert keine Hardware.\n",
@@ -91,7 +91,8 @@ if drc:
     L.append("")
 L.append("## Entstehung der Leiterplatte\n")
 L.append("- Entflechtung mit eigenem Router (`tools/router2.py`): Massepads erhalten zuerst kurze Stichleitungen zu Vias, danach werden die Signale per PathFinder verhandelt; abgetrennte Masse-Teilflächen werden über Brücken angebunden und die Signale darum herum neu verhandelt.")
-L.append("- 21 Varianten (unterschiedliche Netzreihenfolge, `tools/route_parallel.sh`) wurden bis zur DRC gerechnet; übernommen wurde die erste Variante mit 0 Fehlern, 0 offenen Verbindungen und 0 Paritätsabweichungen (Variante 17).")
+L.append("- Rev. C2: Domäne B ist das Spiegelbild von A (beide PCs oben, Tastatur/Maus unten). Der RP2040-Kern mit Flash, Quarz, Entkopplung und USB-C-Eingang ist auf B verschoben statt gespiegelt, weil sich der Chip auf derselben Lage nicht spiegeln lässt; mit gespiegeltem Umfeld kreuzten sich XIN/XOUT und QSPI, die Masse zerfiel in Inseln.")
+L.append("- Mit dieser Platzierung wurden 8 Varianten (unterschiedliche Netzreihenfolge, `tools/route_parallel.sh`) gerechnet; übernommen wurde Variante v4 mit 0 Fehlern, 0 offenen Verbindungen und 0 Paritätsabweichungen.")
 L.append("- Masseflächen: Abstand 0,2 mm, Mindestbreite 0,15 mm, Wärmefallen 0,2/0,25 mm; Masse-Vias im 2-mm-Raster je Domäne.\n")
 L.append("## Nicht geprüft\n")
 L.append("- Drehlagen in der CPL gegenüber der JLC-Bibliothek: korrigiert nach Erfahrungswerten (`tools/jlc_korrekturen.csv`), für SOT-583, QFN-56, USB-A, Quarz, Module ohne Beleg; Abgleich mit den EasyEDA-Footprints war nicht abrufbar. Kontrolle nach `release/fertigung/drehlagen_pruefliste.md` in der JLC-Vorschau, Bestelloption „Confirm Parts Placement“.")

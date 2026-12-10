@@ -13,7 +13,7 @@ Das Modul wird nur aus dem eigenen PC-Eingang gespeist, nie aus d_SYS: keine Sel
 """
 
 PROJECT = "DeskHop-C"
-REVISION = "C1"
+REVISION = "C2"
 
 # --------------------------------------------------------------------------------------------
 # Bauteilkatalog: Schlüssel -> (Symbol, Footprint, Wert, Hersteller-Teilenummer, Hersteller, LCSC)

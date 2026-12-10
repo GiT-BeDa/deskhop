@@ -7,7 +7,7 @@
   (title_block
     (title "DeskHop-C – zwei RP2040, USB-C, Versorgung aus einem PC")
     (date "2026-12-09")
-    (rev "C1")
+    (rev "C2")
     (comment 1 "Grundlage: github.com/hrvach/deskhop (GPL-3.0). Digitaler Entwurf, nicht am Gerät gemessen."))
   (lib_symbols
     (symbol "Connector:USB_C_Receptacle_USB2.0_16P"

@@ -1,7 +1,9 @@
-"""Platzierung (mm, Platinenursprung links oben, y nach unten). Domäne A links; Domäne B wird gespiegelt.
+"""Platzierung (mm, Platinenursprung links oben, y nach unten). Domäne A links, Domäne B rechts.
 
-Einträge: Referenz ohne Domänenziffer -> (x, y, Drehung in Grad). Referenzen der Domäne A beginnen mit 1,
-Domäne B entsteht durch Spiegelung x' = W - x; die Drehung wird so angepasst, dass Bauteile zur Mitte zeigen.
+Anschlusslage (Rev. C2): beide USB-C zu den PCs an der Oberkante (hinten), beide USB-A für Tastatur/Maus an der
+Unterkante (vorne). Domäne B ist deshalb das Spiegelbild von A an der Mittelachse (x' = W - x, y gleich).
+Bauteile selbst lassen sich auf derselben Seite nicht spiegeln; gen_pcb.py wählt für jedes B-Bauteil die
+günstigere der beiden Drehungen, die die Gehäuseabmessungen erhalten (-r oder 180 - r).
 """
 W, H = 60.0, 54.0
 XC = W / 2
@@ -42,25 +44,47 @@ A = {
     "C28": (21.1, 23.8, 90), "R23": (18.4, 25.8, 90), "R24": (24.4, 24.6, 90), "U09": (21.9, 28.8, 0),
 }
 
-# Mitte: Trennbauteile (unverändert, nicht gespiegelt)
+# Mitte: Trennbauteile (spiegelsymmetrisch zur Mittelachse)
 X = {
-    # Mittenteile punktsymmetrisch (Drehung um 180° um die Platinenmitte)
     "U301": (XC, H / 2, 0),
     "C301": (XC - 4.4, H / 2 + 1.4, 90),
-    "C302": (XC + 4.4, H / 2 - 1.4, 270),
-    # Module: Trennachse zwischen Pin 2 und Pin 5 liegt 1,27 mm links der Footprintmitte
-    "PS301": (XC + 1.27, 11.5, 0),          # A -> B, Eingang links (oben)
-    "PS302": (XC - 1.27, H - 11.5, 180),    # B -> A, Eingang rechts (unten)
+    "C302": (XC + 4.4, H / 2 + 1.4, 90),
+    # Module: Trennachse zwischen Pin 2 und Pin 5 liegt 1,27 mm links der Footprintmitte.
+    # Beide Eingänge liegen oben (Modulspeisung U08 je Domäne an der Oberkante), daher beide Module oben.
+    "PS301": (XC + 1.27, 11.5, 0),          # A -> B, Eingang links
+    "PS302": (XC - 1.27, 18.6, 180),        # B -> A, Eingang rechts
     "H301": (XC, 3.6, 0),
     "H302": (XC, H - 3.6, 0),
 }
 
 
-def rot180(x, y, r):
-    """Domäne B ist die um 180° um die Platinenmitte gedrehte Kopie von Domäne A.
-    Eine Drehung erhält (anders als eine Spiegelung ohne gespiegelte Bauteile) die Pinreihenfolge,
-    daher lässt sich B genauso entflechten wie A."""
-    return W - x, H - y, (r + 180) % 360
+# RP2040-Kern: auf Seite B verschoben statt gespiegelt. Der Chip selbst lässt sich auf derselben Lage nicht spiegeln;
+# mit gespiegeltem Umfeld (Quarz, Flash, Entkopplung) kreuzen sich XIN/XOUT und die QSPI-Leitungen, die Masse um den
+# Chip zerfällt in Inseln. Verschoben bleibt die erprobte Verdrahtung von Seite A erhalten.
+CORE = ["U04", "U05", "R11", "R09", "C24", "C21", "C16", "C18", "C19", "C15", "C14", "C17", "C13", "C11", "C10",
+        "C12", "C20", "R08", "Y01", "R10", "C22", "C23", "TP01", "TP02", "TP04", "TP05", "TP03", "R03", "R04",
+        "J01", "U01", "R01", "R02"]        # USB-C-Eingang gehört mit dazu (USB-Leitungen zum Chip wie auf A)
+CORE_DX = 44.0                         # so weit rechts wie möglich (C217 an der Kante), Platz für die Spannungsgruppe
+# Seite B: Verschiebungen gespiegelter Gruppen, um dem verschobenen Kern Platz zu machen (dx, dy in mm)
+B_SHIFT = {}
+# Absolute Lagen einzelner B-Teile (x, y, r), gesetzt nach Freiflächenplan (tools/plot_boxes.py)
+B_POS = {
+    # Quellenwahl und 3,3 V in der Spalte zwischen Modul PS301/PS302 und Flash
+    "R07": (44.9, 8.3, 90), "U02": (42.65, 9.6, 180), "R05": (43.1, 11.6, 180), "R06": (43.1, 12.6, 180),
+    "C03": (42.5, 14.1, 0), "U03": (40.55, 17.4, 90), "C02": (43.4, 20.1, 90), "C04": (40.0, 21.0, 90),
+    "R17": (44.2, 22.4, 0), "R18": (44.2, 23.4, 0),
+    # Prüfpunkte und Pull-ups der USB-A-Seite in freie Flächen
+    "TP01": (43.9, 26.0, 0), "TP02": (43.9, 28.2, 0), "TP04": (43.9, 30.4, 0), "TP03": (47.0, 32.6, 0),
+    "R15": (55.6, 36.6, 0), "R16": (55.6, 37.6, 0),
+}
+B_FIXED = set()                        # B-Referenzen mit fester Drehung (gen_pcb.py optimiert sie nicht)
+
+
+def mirror(x, y, r, ref=""):
+    """Domäne B = Spiegelbild von A an der Mittelachse. Steckverbinder behalten ihre Öffnungsrichtung (-r);
+    für alle anderen Teile ist 180 - r der Startwert, gen_pcb.py prüft zusätzlich -r."""
+    rr = (-r) % 360 if ref.startswith("J") else (180 - r) % 360
+    return W - x, y, rr
 
 
 def all_positions():
@@ -68,6 +92,16 @@ def all_positions():
     for k, (x, y, r) in A.items():
         letter, num = k.rstrip("0123456789"), k[len(k.rstrip("0123456789")):]
         pos[f"{letter}1{num}"] = (x, y, r)
-        pos[f"{letter}2{num}"] = rot180(x, y, r)
+        if k in B_POS:
+            pos[f"{letter}2{num}"] = B_POS[k]
+            if k in CORE:
+                B_FIXED.add(f"{letter}2{num}")
+        elif k in CORE:
+            pos[f"{letter}2{num}"] = (x + CORE_DX, y, r)
+            B_FIXED.add(f"{letter}2{num}")
+        else:
+            mx, my, mr = mirror(x, y, r, letter)
+            dx, dy = B_SHIFT.get(k, (0.0, 0.0))
+            pos[f"{letter}2{num}"] = (mx + dx, my + dy, mr)
     pos.update(X)
     return pos

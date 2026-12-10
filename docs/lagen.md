@@ -1,6 +1,6 @@
 # 2 oder 4 Lagen?
 
-Entscheidung für Rev. C1: **2 Lagen** (1,6 mm FR-4, 1 oz). Status: Abwägung, nicht durch Messung belegt.
+Entscheidung für Rev. C1/C2: **2 Lagen** (1,6 mm FR-4, 1 oz). Status: Abwägung, nicht durch Messung belegt.
 
 | Kriterium | 2 Lagen | 4 Lagen |
 |---|---|---|

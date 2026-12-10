@@ -4,15 +4,15 @@ Status dieses Dokuments: **Anleitung und Prüfplan, noch nicht an Hardware durch
 
 ## 0. Lage der Anschlüsse und Prüfpunkte
 
-Die Platine (60 × 54 mm) ist punktsymmetrisch: Domäne B ist Domäne A, um 180° um die Plattenmitte gedreht. Blick auf die Bestückungsseite, Beschriftung „PC A“ oben links:
+Die Platine (60 × 54 mm) ist weitgehend spiegelsymmetrisch: Domäne B ist das Spiegelbild von Domäne A an der Mittelachse, nur der RP2040-Block (Chip, Flash, Quarz, USB-C-Buchse, Prüfpunkte) ist auf B verschoben statt gespiegelt. Beide PC-Anschlüsse (USB-C) liegen an der Oberkante (hinten), beide Anschlüsse für Tastatur und Maus (USB-A) an der Unterkante (vorne). Blick auf die Bestückungsseite, Beschriftung „PC A“ oben links:
 
 | Element | Domäne A (linke Hälfte) | Domäne B (rechte Hälfte) |
 |---|---|---|
-| USB-C zum PC | J101, Oberkante links | J201, Unterkante rechts |
-| USB-A für Tastatur/Maus | J102, Unterkante links | J202, Oberkante rechts |
-| SWCLK / SWDIO / GND / BOOT | TP101 / TP102 / TP104 / TP105, linker Rand Mitte | TP201 / TP202 / TP204 / TP205, rechter Rand Mitte |
-| RUN (Reset) | TP103, rechts neben R108 | TP203, links neben R208 |
-| Status-LED | D101, unten links | D201, oben rechts |
+| USB-C zum PC (Beschriftung „PC A“/„PC B“) | J101, Oberkante links | J201, Oberkante rechts |
+| USB-A für Tastatur/Maus (Beschriftung „Tastatur/Maus“) | J102, Unterkante links | J202, Unterkante rechts |
+| SWCLK / SWDIO / GND / BOOT | TP101 / TP102 / TP104 / TP105, linker Rand Mitte | TP201 / TP202 / TP204 senkrecht untereinander links unterhalb von U204, TP205 rechts daneben |
+| RUN (Reset) | TP103, rechts neben R108 | TP203, unter TP205 |
+| Status-LED | D101, unten links | D201, unten rechts |
 
 Trennstreifen (4 mm, Beschriftung „Trennung 4 mm“) senkrecht in der Mitte. U301 (ISO7721) und die Module PS301/PS302 überbrücken ihn.
 

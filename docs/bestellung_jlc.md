@@ -1,4 +1,4 @@
-# Bestellung bei JLCPCB – DeskHop-C Rev. C1 (bestückt)
+# Bestellung bei JLCPCB – DeskHop-C Rev. C2 (bestückt)
 
 **Empfehlung: zweistufig bestellen.** Der Entwurf ist noch nie gebaut worden. Stufe 1: 5 bestückte Erstmuster
 (PCB Qty 5, PCBA Qty 5), Prüfplan `docs/inbetriebnahme.md` abarbeiten, insbesondere M8a (Modulspannung beim
@@ -11,7 +11,7 @@ Optionen und Preise der JLC-Seite können sich ändern; maßgeblich ist, was die
 ## 1. Leiterplatte
 
 1. jlcpcb.com → „Order now“ → **`gerber_jlc.zip`** hochladen.
-2. Kontrolle in der Gerber-Vorschau: 60 × 54 mm, 2 Lagen, Beschriftung „PC A“ oben links, „PC B“ unten rechts, Trennstreifen in der Mitte ohne Kupfer.
+2. Kontrolle in der Gerber-Vorschau: 60 × 54 mm, 2 Lagen, Beschriftung „PC A“ oben links, „PC B“ oben rechts, „Tastatur/Maus“ unten links und rechts, Trennstreifen in der Mitte ohne Kupfer.
 3. Einstellungen:
 
 | Feld | Wert | Begründung |
@@ -52,7 +52,7 @@ Liste: **`drehlagen_pruefliste.md`** – jede Zeile abhaken. Besonders:
 | U105/U205 Flash, U301 ISO7721 (SOIC-8) | Erfahrungswert 270° |
 | J101/J201 USB-C | Steckseite zur Platinenkante |
 | J102/J202 USB-A | Steckseite zur Kante (ragt bewusst über) |
-| PS301/PS302 Module | Pin 1 auf dem eckigen Pad; PS302 ist gegenüber PS301 um 180° gedreht (punktsymmetrisches Layout) |
+| PS301/PS302 Module | Pin 1 auf dem eckigen Pad; PS302 ist gegenüber PS301 um 180° gedreht (Eingang jeweils auf der speisenden Seite) |
 | D101/D201 LED | Kathode laut Druck |
 | Y101/Y201 Quarz | Pin 1 laut Druck (Quarz mit 4 Pads, 2 davon Masse) |
 

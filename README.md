@@ -1,4 +1,4 @@
-# DeskHop-C (Rev. C1)
+# DeskHop-C (Rev. C2)
 
 Tastatur-/Maus-Umschalter für zwei PCs auf Basis von [hrvach/deskhop](https://github.com/hrvach/deskhop) –
 neu entworfen als eine Platine mit **USB-C**, **galvanischer Trennung** und **Betrieb mit nur einem PC**.
@@ -34,8 +34,10 @@ Bildschirmschoner, Spielmodus und Web-Konfiguration bleiben unverändert, weil d
 
 ## Architektur
 
-- Zwei Domänen A und B auf einer Leiterplatte (60 × 54 mm, 2 Lagen), punktsymmetrisch: B ist A um 180° gedreht.
-  PC A und Tastatur/Maus B stecken oben, PC B und Tastatur/Maus A unten.
+- Zwei Domänen A und B auf einer Leiterplatte (60 × 54 mm, 2 Lagen). Beide PC-Anschlüsse (USB-C, „PC A“/„PC B“)
+  liegen an der Oberkante, beide USB-A für Tastatur/Maus an der Unterkante. B ist das Spiegelbild von A; nur der
+  RP2040-Block (Chip, Flash, Quarz, USB-C-Eingang) ist auf B verschoben statt gespiegelt, weil sich der Chip auf
+  derselben Lage nicht spiegeln lässt.
 - Je Domäne: USB-C zum PC, RP2040 + W25Q16JV, USB-A als PIO-USB-Host (GP14/15), LED an GP25,
   Prüfpunkte SWD/RUN/BOOT/GND.
 - Verbindung der Domänen: Digitalisolator ISO7721, UART wie Upstream (A: GP12/13, B: GP16/17).
@@ -105,7 +107,8 @@ firmware/build.sh > build/firmware_build.log 2>&1   # Firmware, Protokoll für d
 python3 tools/pruefbericht.py && python3 tools/paket.py
 ```
 
-Die Entflechtung hängt von der Netzreihenfolge ab (`PF_SEED`); die veröffentlichte Platine ist Variante 17.
+Die Entflechtung hängt von der Netzreihenfolge ab (`PF_SEED`); die veröffentlichte Platine ist Variante v4 des letzten Laufs
+(siehe `docs/pruefbericht.md`).
 Wer neu routet, muss die DRC wieder auf 0 Fehler / 0 offene Verbindungen bringen. Für reine Änderungen ist das
 KiCad-Projekt in `hw/` direkt editierbar.
 
