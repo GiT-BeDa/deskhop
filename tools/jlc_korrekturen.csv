@@ -1,0 +1,11 @@
+Muster,Drehung,Versatz X,Versatz Y,Quelle,Sicherheit
+^SOT-23-[56]$,-90,0,0,JLCKicadTools cpl_rotations_db (^SOT-23),Erfahrungswert
+^SOIC-8_,270,0,0,JLCKicadTools cpl_rotations_db (^SOIC-),Erfahrungswert
+^QFN-56-1EP_7x7mm,270,0,0,JLCKicadTools (^RP2040-QFN-56) übertragen auf gleiches Pinbild,übertragen – in Vorschau prüfen
+^USB_C_Receptacle_HRO_TYPE-C-31-M-12,180,0,0,JLCKicadTools cpl_rotations_db,Erfahrungswert
+^SOT-583-8,0,0,0,kein Eintrag,unbekannt – in Vorschau prüfen
+^USB_A_Receptacle_XKB,0,0,0,kein Eintrag,unbekannt – in Vorschau prüfen
+^SIP7_F_S-1WR3,0,0,0,eigener Footprint,unbekannt – in Vorschau prüfen
+^Crystal_SMD_3225,0,0,0,kein Eintrag,unbekannt – in Vorschau prüfen
+^LED_0603,0,0,0,kein Eintrag,Polarität in Vorschau prüfen
+^[RC]_(0402|0603|0805|1206),0,0,0,ungepolt,unkritisch

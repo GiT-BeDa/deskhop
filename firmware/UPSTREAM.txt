@@ -1,0 +1,10 @@
+Basis: https://github.com/hrvach/deskhop, Commit 7c1e7b2 (Version 0.80).
+Die Upstream-Quellen sind nicht in diesem Repository enthalten. firmware/get_upstream.sh klont sie
+nach firmware/deskhop und wendet firmware/deskhop-c.patch an (build.sh und test.sh tun das bei Bedarf selbst).
+
+Inhalt von deskhop-c.patch:
+- src/power.c, src/power_logic.c, include/power*.h: Stromsteuerung (Port- und Wandlerschalter, Spannungsmessung,
+  Versorgungsstatus zwischen den Seiten)
+- src/main.c, src/setup.c, src/uart.c, src/handlers.c, include/main.h, include/protocol.h, CMakeLists.txt: Einbindung
+- src/mouse.c, src/handlers.c: kein Wechsel auf einen PC, der nicht enumeriert ist
+- pico-sdk/lib/tinyusb/src/host/usbh.c: Enumerations-Wiederholzähler nach Abbruch zurücksetzen (hrvach/deskhop#373)

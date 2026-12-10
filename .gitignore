@@ -1,0 +1,12 @@
+.cache/
+.kicadcfg/
+.werkzeuge/
+build/
+dist/
+firmware/deskhop/
+firmware/build/
+*.kicad_prl
+*-backups/
+fp-info-cache
+__pycache__/
+core.*

@@ -1,0 +1,43 @@
+(kicad_symbol_lib
+  (version 20241209)
+  (generator "deskhop_handwritten")
+  (generator_version "9.0")
+  (symbol "SY6280AAC"
+    (pin_names (offset 0.762))
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at -7.62 6.35 0) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "Value" "SY6280AAC" (at -7.62 -6.35 0) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "https://www.silergy.com" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Description" "Strombegrenzter USB-Lastschalter 2,4-5,5 V, Ilim=6800/Rset, Rückstromsperre im ausgeschalteten Zustand" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "SY6280AAC_0_1"
+      (rectangle (start -7.62 5.08) (end 7.62 -5.08) (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "SY6280AAC_1_1"
+      (pin power_in line (at -10.16 2.54 0) (length 2.54) (name "IN" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+      (pin input line (at -10.16 0 0) (length 2.54) (name "EN" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+      (pin passive line (at -10.16 -2.54 0) (length 2.54) (name "ISET" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+      (pin power_out line (at 10.16 2.54 180) (length 2.54) (name "OUT" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at 0 -7.62 90) (length 2.54) (name "GND" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))))
+    (embedded_fonts no))
+  (symbol "F0505S-1WR3"
+    (pin_names (offset 0.762))
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "PS" (at -7.62 6.35 0) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "Value" "F0505S-1WR3" (at -7.62 -6.35 0) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "Footprint" "deskhop:SIP7_F_S-1WR3" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "https://datasheet.lcsc.com (YLPTEC F_S-1WR3)" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Description" "Isoliertes DC/DC-Modul 5V->5V 1W ungeregelt, 3000 VDC 1 min" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (symbol "F0505S-1WR3_0_1"
+      (rectangle (start -7.62 5.08) (end 7.62 -5.08) (stroke (width 0.254) (type default)) (fill (type background)))
+      (polyline (pts (xy 0 5.08) (xy 0 -5.08)) (stroke (width 0.254) (type dash)) (fill (type none))))
+    (symbol "F0505S-1WR3_1_1"
+      (pin power_in line (at -10.16 2.54 0) (length 2.54) (name "+Vin" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at -10.16 -2.54 0) (length 2.54) (name "-Vin" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      (pin power_out line (at 10.16 2.54 180) (length 2.54) (name "+Vout" (effects (font (size 1.27 1.27)))) (number "7" (effects (font (size 1.27 1.27)))))
+      (pin power_in line (at 10.16 -2.54 180) (length 2.54) (name "-Vout" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27))))))
+    (embedded_fonts no))
+)

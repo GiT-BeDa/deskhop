@@ -1,0 +1,445 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a83f8f2..f3e138e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -70,6 +70,8 @@ set(COMMON_SOURCES
+   ${SRC_DIR}/usb.c
+   ${SRC_DIR}/main.c
+   ${SRC_DIR}/ramdisk.c
++  ${SRC_DIR}/power.c
++  ${SRC_DIR}/power_logic.c
+   ${PICO_TINYUSB_PATH}/src/portable/raspberrypi/pio_usb/dcd_pio_usb.c
+   ${PICO_TINYUSB_PATH}/src/portable/raspberrypi/pio_usb/hcd_pio_usb.c
+ )
+@@ -88,6 +90,7 @@ set(COMMON_LINK_LIBRARIES
+   hardware_gpio
+   hardware_pio
+   hardware_dma
++  hardware_adc
+ 
+   tinyusb_device 
+   tinyusb_host
+diff --git a/src/handlers.c b/src/handlers.c
+index 460d149..5505571 100644
+--- a/src/handlers.c
++++ b/src/handlers.c
+@@ -21,6 +21,10 @@ void output_toggle_hotkey_handler(device_t *state, hid_keyboard_report_t *report
+     if (state->switch_lock)
+         return;
+ 
++    /* DeskHop-C: nicht auf einen PC wechseln, der nicht enumeriert ist */
++    if (!power_may_switch_to(state, state->active_output ^ 1))
++        return;
++
+     state->active_output ^= 1;
+     set_active_output(state, state->active_output);
+ };
+diff --git a/src/include/main.h b/src/include/main.h
+index 4fb63a5..0a0b903 100644
+--- a/src/include/main.h
++++ b/src/include/main.h
+@@ -45,6 +45,7 @@
+ #include "setup.h"
+ #include "tasks.h"
+ #include "watchdog.h"
++#include "power.h"
+ 
+ 
+ #include <hardware/structs/ioqspi.h>
+diff --git a/src/include/power.h b/src/include/power.h
+new file mode 100644
+index 0000000..2f83a5c
+--- /dev/null
++++ b/src/include/power.h
+@@ -0,0 +1,20 @@
++#ifndef POWER_H
++#define POWER_H
++#include "power_logic.h"
++
++#define GPIO_PORT_EN    2   /* SY6280 EN, USB-A-Anschluss */
++#define GPIO_MOD_EN     3   /* SY6280 EN, Speisung des isolierten Wandlers */
++#define GPIO_LOCAL_PWR 24   /* TPS2116 ST, high = eigener PC */
++#define GPIO_ADC_SYS   26   /* SYS über 22k/22k */
++#define GPIO_ADC_PORT  27   /* Port-Spannung über 22k/22k */
++
++
++void power_init(void);
++void power_task(device_t *state);
++void power_send_status_task(device_t *state);
++void handle_power_status_msg(uart_packet_t *packet, device_t *state);
++bool power_may_switch_to(device_t *state, uint8_t target);
++uint16_t power_sys_mv(void);
++uint16_t power_port_mv(void);
++
++#endif
+diff --git a/src/include/power_logic.h b/src/include/power_logic.h
+new file mode 100644
+index 0000000..0cd8127
+--- /dev/null
++++ b/src/include/power_logic.h
+@@ -0,0 +1,65 @@
++/*
++ * DeskHop-C: Entscheidungslogik der Stromversorgung (ohne SDK-Abhängigkeiten, auf dem PC testbar).
++ *
++ * Jede Domäne (Platine A bzw. B auf einer Leiterplatte) hat:
++ *  - PORT_EN: schaltet den USB-A-Anschluss (Tastatur/Maus) über SY6280 an SYS
++ *  - MOD_EN : schaltet die eigene PC-Versorgung (VBUS) über SY6280 auf den isolierten
++ *             DC/DC-Wandler, der die andere Domäne mitversorgt
++ *  - LOCAL_PWR: TPS2116-ST, high = SYS kommt vom eigenen PC (VIN1)
++ *  - ADC: SYS/2 und PORT/2
++ */
++#ifndef POWER_LOGIC_H
++#define POWER_LOGIC_H
++#include <stdbool.h>
++#include <stdint.h>
++
++#define PWR_SYS_MIN_MV        4300u   /* Untergrenze SYS für Port-Freigabe */
++#define PWR_SYS_MAX_MV        5600u   /* Obergrenze SYS (TPS2116/SY6280 abs. max. 6 V) */
++#define PWR_UNDERVOLT_MS       100u   /* so lange darf SYS bei offenem Port unter Minimum liegen */
++#define PWR_PORT_RETRY_MS     2000u   /* Wartezeit nach Abschaltung wegen Unter-/Überspannung */
++#define PWR_MOUNT_SETTLE_MS   1500u   /* erst so lange nach Enumeration den Wandler einschalten */
++#define PWR_PEER_TIMEOUT_MS   1000u   /* Gegenstelle gilt danach als stromlos */
++#define PWR_PEER_OWNPC_MS      500u   /* so lange muss die Gegenstelle eigenen PC melden, bevor wir abschalten */
++#define PWR_UNMOUNT_PORT_MS   3000u   /* eigener PC da, aber nicht enumeriert: Port nach dieser Zeit aus */
++
++typedef struct {
++    uint32_t now_ms;
++    bool     own_pc;        /* LOCAL_PWR (TPS2116 nutzt VIN1 = eigener PC) */
++    bool     mounted;       /* USB-Gerät beim eigenen PC enumeriert */
++    uint16_t sys_mv;        /* gemessene SYS-Spannung */
++    bool     peer_seen;     /* je ein Statuspaket der Gegenstelle empfangen */
++    uint32_t peer_last_ms;  /* Zeitpunkt des letzten Statuspakets */
++    bool     peer_own_pc;
++    bool     peer_mounted;
++} power_inputs_t;
++
++typedef struct {
++    bool     port_en;
++    bool     mod_en;
++    /* interner Zustand */
++    bool     mounted_prev;
++    uint32_t mounted_since_ms;
++    uint32_t unmounted_since_ms;
++    uint32_t undervolt_since_ms;
++    bool     undervolt_active;
++    uint32_t port_block_until_ms;
++    uint32_t peer_ownpc_since_ms;
++    bool     peer_ownpc_prev;
++    bool     init;
++} power_state_t;
++
++/* Ist die Gegenstelle aktuell erreichbar (Statuspaket innerhalb des Timeouts)? */
++bool power_peer_alive(const power_inputs_t *in);
++
++/* Ein Entscheidungsschritt; aktualisiert st->port_en und st->mod_en. */
++void power_step(power_state_t *st, const power_inputs_t *in);
++
++/*
++ * Darf auf Ausgang `target` umgeschaltet werden?
++ * own_role: eigene Rolle (0 = A, 1 = B). Ein Ausgang ist verfügbar, wenn der zugehörige PC enumeriert ist.
++ * Ist keiner verfügbar, wird nicht blockiert (Verhalten wie Original).
++ */
++bool power_output_available(uint8_t target, uint8_t own_role, bool own_mounted,
++                            bool peer_alive, bool peer_mounted);
++
++#endif
+diff --git a/src/include/protocol.h b/src/include/protocol.h
+index 2b947fd..4261d60 100644
+--- a/src/include/protocol.h
++++ b/src/include/protocol.h
+@@ -36,6 +36,7 @@ enum packet_type_e {
+     PROXY_PACKET_MSG     = 23,
+     REQUEST_BYTE_MSG     = 24,
+     RESPONSE_BYTE_MSG    = 25,
++    POWER_STATUS_MSG     = 40,  /* DeskHop-C: Versorgungsstatus der Gegenstelle */
+ };
+ 
+ typedef enum {
+diff --git a/src/main.c b/src/main.c
+index 6f682b7..8c1becf 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -30,6 +30,8 @@ int main(void) {
+         [3] = {.exec = &process_mouse_queue_task, .frequency = _HZ(2000)},   // | Check if there were any mouse movements and send them
+         [4] = {.exec = &process_hid_queue_task,   .frequency = _HZ(1000)},   // | Check if there are any packets to send over vendor link
+         [5] = {.exec = &process_uart_tx_task,     .frequency = _TOP()},      // | Check if there are any packets to send over UART
++        [6] = {.exec = &power_task,               .frequency = _HZ(100)},    // | DeskHop-C: Port/Wandler schalten
++        [7] = {.exec = &power_send_status_task,   .frequency = _HZ(5)},      // | DeskHop-C: Versorgungsstatus senden
+     };                                                                       // `----- then go back and repeat forever
+     const int NUM_TASKS = ARRAY_SIZE(tasks_core0);
+ 
+diff --git a/src/mouse.c b/src/mouse.c
+index 6bd4344..24bf468 100644
+--- a/src/mouse.c
++++ b/src/mouse.c
+@@ -188,6 +188,10 @@ int16_t scale_y_coordinate(int screen_from, int screen_to, device_t *state) {
+ 
+ void switch_to_another_pc(
+     device_t *state, output_t *output, int output_to, int direction) {
++    /* DeskHop-C: nicht auf einen PC wechseln, der nicht enumeriert ist */
++    if (!power_may_switch_to(state, output_to))
++        return;
++
+     uint8_t *mouse_park_pos = &state->config.output[state->active_output].mouse_park_pos;
+ 
+     int16_t mouse_y = (*mouse_park_pos == 0) ? MIN_SCREEN_COORD : /* Top */
+diff --git a/src/power.c b/src/power.c
+new file mode 100644
+index 0000000..d5cb9bf
+--- /dev/null
++++ b/src/power.c
+@@ -0,0 +1,119 @@
++/*
++ * DeskHop-C: Stromsteuerung (Hardware-Anbindung von power_logic.c)
++ *
++ * - Statuspaket POWER_STATUS_MSG alle 200 ms an die Gegenstelle (eigener PC, enumeriert, SYS in 10 mV)
++ * - PORT_EN/MOD_EN nach power_step()
++ * - Umschaltsperre: kein Wechsel auf einen Ausgang, dessen PC nicht enumeriert ist
++ */
++#include "main.h"
++#include <hardware/adc.h>
++
++static power_state_t pwr_state;
++static volatile bool     peer_seen;
++static volatile uint32_t peer_last_ms;
++static volatile bool     peer_own_pc;
++static volatile bool     peer_mounted;
++static uint16_t          sys_mv_filt;
++static uint16_t          port_mv_filt;
++
++static uint16_t read_mv(uint input) {
++    adc_select_input(input);
++    uint32_t raw = adc_read();                  /* 12 bit, Referenz 3,3 V */
++    return (uint16_t)((raw * 3300u * 2u) / 4095u);  /* Teiler 22k/22k */
++}
++
++static uint32_t now_ms(void) {
++    return to_ms_since_boot(get_absolute_time());
++}
++
++void power_init(void) {
++    /* Ausgänge zuerst definiert aus (die Pulldowns auf der Platine halten EN bis hierhin low) */
++    gpio_init(GPIO_PORT_EN);
++    gpio_put(GPIO_PORT_EN, 0);
++    gpio_set_dir(GPIO_PORT_EN, GPIO_OUT);
++
++    gpio_init(GPIO_MOD_EN);
++    gpio_put(GPIO_MOD_EN, 0);
++    gpio_set_dir(GPIO_MOD_EN, GPIO_OUT);
++
++    gpio_init(GPIO_LOCAL_PWR);
++    gpio_set_dir(GPIO_LOCAL_PWR, GPIO_IN);
++    gpio_disable_pulls(GPIO_LOCAL_PWR);       /* externer 10k-Pullup auf 3,3 V */
++
++    adc_init();
++    adc_gpio_init(GPIO_ADC_SYS);
++    adc_gpio_init(GPIO_ADC_PORT);
++    sys_mv_filt  = read_mv(GPIO_ADC_SYS - 26);
++    port_mv_filt = read_mv(GPIO_ADC_PORT - 26);
++}
++
++uint16_t power_sys_mv(void)  { return sys_mv_filt; }
++uint16_t power_port_mv(void) { return port_mv_filt; }
++
++static void fill_inputs(device_t *state, power_inputs_t *in) {
++    in->now_ms       = now_ms();
++    in->own_pc       = gpio_get(GPIO_LOCAL_PWR);
++    in->mounted      = state->tud_connected;
++    in->sys_mv       = sys_mv_filt;
++    in->peer_seen    = peer_seen;
++    in->peer_last_ms = peer_last_ms;
++    in->peer_own_pc  = peer_own_pc;
++    in->peer_mounted = peer_mounted;
++}
++
++/* 100 Hz */
++void power_task(device_t *state) {
++    /* einfacher Tiefpass (1/4) gegen Einzelausreißer */
++    sys_mv_filt  = (uint16_t)((3u * sys_mv_filt  + read_mv(GPIO_ADC_SYS - 26))  / 4u);
++    port_mv_filt = (uint16_t)((3u * port_mv_filt + read_mv(GPIO_ADC_PORT - 26)) / 4u);
++
++    power_inputs_t in;
++    fill_inputs(state, &in);
++    power_step(&pwr_state, &in);
++
++    gpio_put(GPIO_PORT_EN, pwr_state.port_en);
++    gpio_put(GPIO_MOD_EN, pwr_state.mod_en);
++
++    /* Aktiver Ausgang nicht mehr verfügbar, der andere schon: dorthin wechseln.
++       Beide Platinen rechnen mit denselben Informationen und kommen zum selben Ergebnis. */
++    bool alive = power_peer_alive(&in);
++    uint8_t cur = state->active_output;
++    if (!power_output_available(cur, BOARD_ROLE, in.mounted, alive, in.peer_mounted)
++        && power_output_available(1 - cur, BOARD_ROLE, in.mounted, alive, in.peer_mounted)
++        && !state->fw.upgrade_in_progress) {
++        set_active_output(state, 1 - cur);
++    }
++}
++
++/* 5 Hz, dient zugleich als schneller Lebenszeichen-Kanal */
++void power_send_status_task(device_t *state) {
++    if (state->fw.upgrade_in_progress)
++        return;
++
++    uart_packet_t packet = {
++        .type = POWER_STATUS_MSG,
++        .data = {
++            [0] = gpio_get(GPIO_LOCAL_PWR) ? 1 : 0,
++            [1] = state->tud_connected ? 1 : 0,
++            [2] = pwr_state.port_en ? 1 : 0,
++            [3] = pwr_state.mod_en ? 1 : 0,
++        },
++    };
++    packet.data16[2] = sys_mv_filt;
++    packet.data16[3] = port_mv_filt;
++    queue_try_add(&global_state.uart_tx_queue, &packet);
++}
++
++void handle_power_status_msg(uart_packet_t *packet, device_t *state) {
++    (void)state;
++    peer_own_pc  = packet->data[0] != 0;
++    peer_mounted = packet->data[1] != 0;
++    peer_last_ms = now_ms();
++    peer_seen    = true;
++}
++
++bool power_may_switch_to(device_t *state, uint8_t target) {
++    power_inputs_t in;
++    fill_inputs(state, &in);
++    return power_output_available(target, BOARD_ROLE, in.mounted, power_peer_alive(&in), in.peer_mounted);
++}
+diff --git a/src/power_logic.c b/src/power_logic.c
+new file mode 100644
+index 0000000..b20e293
+--- /dev/null
++++ b/src/power_logic.c
+@@ -0,0 +1,92 @@
++#include "power_logic.h"
++
++static bool elapsed(uint32_t now, uint32_t since, uint32_t ms) {
++    return (uint32_t)(now - since) >= ms;
++}
++
++bool power_peer_alive(const power_inputs_t *in) {
++    return in->peer_seen && !elapsed(in->now_ms, in->peer_last_ms, PWR_PEER_TIMEOUT_MS);
++}
++
++void power_step(power_state_t *st, const power_inputs_t *in) {
++    uint32_t now = in->now_ms;
++
++    if (!st->init) {
++        st->init = true;
++        st->mounted_prev = false;
++        st->unmounted_since_ms = now;
++        st->port_block_until_ms = now;
++        st->port_en = false;
++        st->mod_en = false;
++    }
++
++    /* Flanken der Enumeration */
++    if (in->mounted && !st->mounted_prev)
++        st->mounted_since_ms = now;
++    if (!in->mounted && st->mounted_prev)
++        st->unmounted_since_ms = now;
++    st->mounted_prev = in->mounted;
++
++    bool peer_alive = power_peer_alive(in);
++
++    /* ---------- Wandler (eigener PC speist die andere Domäne) ---------- */
++    bool peer_has_pc = peer_alive && in->peer_own_pc;
++    if (peer_has_pc && !st->peer_ownpc_prev)
++        st->peer_ownpc_since_ms = now;
++    st->peer_ownpc_prev = peer_has_pc;
++
++    bool may_feed = in->own_pc && in->mounted && elapsed(now, st->mounted_since_ms, PWR_MOUNT_SETTLE_MS)
++                    && in->sys_mv >= PWR_SYS_MIN_MV && in->sys_mv <= PWR_SYS_MAX_MV;
++    if (!may_feed) {
++        st->mod_en = false;
++    } else if (!st->mod_en) {
++        /* einschalten, wenn die Gegenstelle stumm ist oder keinen eigenen PC hat */
++        if (!peer_has_pc)
++            st->mod_en = true;
++    } else {
++        /* ausschalten erst, wenn die Gegenstelle stabil eigenen PC meldet */
++        if (peer_has_pc && elapsed(now, st->peer_ownpc_since_ms, PWR_PEER_OWNPC_MS))
++            st->mod_en = false;
++    }
++
++    /* ---------- USB-A-Anschluss ---------- */
++    bool sys_high = in->sys_mv > PWR_SYS_MAX_MV;
++    bool sys_low  = in->sys_mv < PWR_SYS_MIN_MV;
++
++    if (st->port_en && sys_low) {
++        if (!st->undervolt_active) {
++            st->undervolt_active = true;
++            st->undervolt_since_ms = now;
++        } else if (elapsed(now, st->undervolt_since_ms, PWR_UNDERVOLT_MS)) {
++            st->port_en = false;
++            st->undervolt_active = false;
++            st->port_block_until_ms = now + PWR_PORT_RETRY_MS;
++        }
++    } else {
++        st->undervolt_active = false;
++    }
++
++    if (sys_high) {
++        st->port_en = false;
++        st->port_block_until_ms = now + PWR_PORT_RETRY_MS;
++    }
++
++    /* eigener PC da, aber (noch) nicht enumeriert: Anschluss nur in der Startphase erlauben,
++       damit ein nicht konfigurierter Port nicht dauerhaft mehr als 100 mA zieht */
++    bool pc_ok = !in->own_pc || in->mounted || !elapsed(now, st->unmounted_since_ms, PWR_UNMOUNT_PORT_MS);
++    bool blocked = (int32_t)(now - st->port_block_until_ms) < 0;
++
++    if (!pc_ok)
++        st->port_en = false;
++    else if (!st->port_en && !blocked && !sys_low && !sys_high)
++        st->port_en = true;
++}
++
++bool power_output_available(uint8_t target, uint8_t own_role, bool own_mounted,
++                            bool peer_alive, bool peer_mounted) {
++    bool own_ok  = own_mounted;
++    bool peer_ok = peer_alive && peer_mounted;
++    if (!own_ok && !peer_ok)
++        return true;
++    return (target == own_role) ? own_ok : peer_ok;
++}
+diff --git a/src/setup.c b/src/setup.c
+index 5b04828..e624f03 100644
+--- a/src/setup.c
++++ b/src/setup.c
+@@ -224,6 +224,9 @@ void initial_setup(device_t *state) {
+     /* Detect which board we're running on */
+     state->board_role = board_autoprobe();
+ 
++    /* DeskHop-C: Port- und Wandlerschalter definiert aus, ADC vorbereiten */
++    power_init();
++
+     /* Initialize and configure UART */
+     serial_init();
+ 
+diff --git a/src/uart.c b/src/uart.c
+index 9c5073a..94ae76d 100644
+--- a/src/uart.c
++++ b/src/uart.c
+@@ -88,6 +88,7 @@ const uart_handler_t uart_handler[] = {
+     {.type = FIRMWARE_UPGRADE_MSG, .handler = handle_fw_upgrade_msg},
+ 
+     {.type = HEARTBEAT_MSG, .handler = handle_heartbeat_msg},
++    {.type = POWER_STATUS_MSG, .handler = handle_power_status_msg},
+     {.type = PROXY_PACKET_MSG, .handler = handle_proxy_msg},
+ };
+ 
+diff --git a/pico-sdk/lib/tinyusb/src/host/usbh.c b/pico-sdk/lib/tinyusb/src/host/usbh.c
+--- a/pico-sdk/lib/tinyusb/src/host/usbh.c
++++ b/pico-sdk/lib/tinyusb/src/host/usbh.c
+@@ -1324,6 +1324,7 @@
+     }
+ 
+     if (!retry) {
++      failed_count = 0; // DeskHop-C: next enumeration gets a fresh retry budget (hrvach/deskhop#373)
+       enum_full_complete();
+     }
+ 

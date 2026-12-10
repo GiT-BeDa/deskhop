@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "deskhop")(type "KiCad")(uri "${KIPRJMOD}/lib/deskhop.kicad_sym")(options "")(descr "DeskHop-C eigene Symbole"))
+)

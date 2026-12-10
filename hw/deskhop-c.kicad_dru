@@ -1,0 +1,10 @@
+(version 1)
+# Trennung zwischen den Rechnerdomänen: Kupfer von Domäne A und B mindestens 3,5 mm auseinander
+# (Original hrvach/deskhop v1.1: ca. 1,61 mm). Netzklassen DomA (A_*, GND_A) und DomB (B_*, GND_B), siehe .kicad_pro.
+# Hinweis: Wildcard-Vergleiche (=~) bringen den Flächenfüller der KiCad-9.0.9-Python-Schnittstelle zum Absturz, daher hasNetclass.
+(rule "Domaenentrennung"
+  (condition "A.hasNetclass('DomA') && B.hasNetclass('DomB')")
+  (constraint clearance (min 3.5mm)))
+(rule "Domaenentrennung_Loecher"
+  (condition "A.hasNetclass('DomA') && B.hasNetclass('DomB')")
+  (constraint hole_clearance (min 3.5mm)))
