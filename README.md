@@ -71,6 +71,7 @@ Grenzen: Versorgt ein PC beide Seiten, reicht das Budget rechnerisch für Tastat
 
 - [`docs/bestellung_jlc.md`](docs/bestellung_jlc.md) – Bestellung bei JLCPCB Schritt für Schritt (bestückt)
 - [`docs/inbetriebnahme.md`](docs/inbetriebnahme.md) – Lage der Anschlüsse, Flashen, Prüfplan M1–M18
+- [`gehaeuse/LIESMICH.md`](gehaeuse/LIESMICH.md) – 3D-druckbares Gehäuse (OpenSCAD, STL), Ports und LED-Fenster
 - [`docs/pruefbericht.md`](docs/pruefbericht.md) – ERC/DRC, Netzvergleich, Firmware-Build, Teileverfügbarkeit
 - [`docs/leistungsbilanz.md`](docs/leistungsbilanz.md) – Strom- und Spannungsbudget
 - [`docs/kosten.md`](docs/kosten.md) – Bauteilkosten je Stückzahl (Abrufstand)
