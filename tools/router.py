@@ -37,7 +37,7 @@ def width_for(net):
     if net.startswith("GND"):
         return None
     tail = net.split("_", 1)[1]
-    if tail in ("VBUS", "SYS", "VPORT", "MODIN", "MODOUT", "AUX"):
+    if tail in ("VBUS", "SYS", "VPORT", "MODIN", "MODOUT", "MODIN_L", "MODOUT_L", "AUX"):
         return 0.3
     if tail == "3V3":
         return 0.25        # 1V1 (Kernspannung, ~20 mA) läuft mit 0,2 mm
@@ -46,7 +46,7 @@ def width_for(net):
 
 ORDER = ["XIN", "XO", "XOUT", "QSPI_SS", "QSPI_SCLK", "QSPI_SD0", "QSPI_SD1", "QSPI_SD2", "QSPI_SD3",
          "UDP", "UDM", "USB_DP", "USB_DM", "HDP_R", "HDM_R", "HDP", "HDM", "CC1", "CC2", "PR1", "PORT_ISET", "MOD_ISET",
-         "LED_R", "LED_A", "BOOT", "RUN", "SWCLK", "SWDIO", "1V1", "MODIN", "MODOUT", "AUX", "SYS", "VBUS", "VPORT", "3V3",
+         "LED_R", "LED_A", "BOOT", "RUN", "SWCLK", "SWDIO", "1V1", "MODIN_L", "MODOUT_L", "MODIN", "MODOUT", "AUX", "SYS", "VBUS", "VPORT", "3V3",
          "LOCAL_PWR", "SYS_SENSE", "PORT_SENSE", "PORT_EN", "MOD_EN", "UART_TX", "UART_RX"]
 
 

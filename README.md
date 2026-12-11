@@ -1,4 +1,4 @@
-# DeskHop-C (Rev. C2)
+# DeskHop-C (Rev. C3)
 
 Tastatur-/Maus-Umschalter für zwei PCs auf Basis von [hrvach/deskhop](https://github.com/hrvach/deskhop) –
 neu entworfen als eine Platine mit **USB-C**, **galvanischer Trennung** und **Betrieb mit nur einem PC**.

@@ -290,7 +290,7 @@ def bridge_components(board):
     Hauptfläche anschließen."""
     import router2 as R2
     R, g = build_grid(board)
-    w = 0.25
+    w = float(os.environ.get("BRIDGE_W", "0.25"))   # schmaler nur gezielt (JLC-Minimum 0,127 mm)
     n = 0
     for net in ("GND_A", "GND_B"):
         code = board.FindNet(net).GetNetCode()

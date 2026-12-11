@@ -1,4 +1,4 @@
-# Bestellung bei JLCPCB – DeskHop-C Rev. C2 (bestückt)
+# Bestellung bei JLCPCB – DeskHop-C Rev. C3 (bestückt)
 
 **Empfehlung: zweistufig bestellen.** Der Entwurf ist noch nie gebaut worden. Stufe 1: 5 bestückte Erstmuster
 (PCB Qty 5, PCBA Qty 5), Prüfplan `docs/inbetriebnahme.md` abarbeiten, insbesondere M8a (Modulspannung beim
@@ -13,7 +13,7 @@ Abgleich mit der echten Seite: Bestellung der Erstmuster am 10.12.2026 (englisch
 ## 1. Leiterplatte
 
 1. jlcpcb.com → „Order Now“ → **`gerber_jlc.zip`** hochladen. Bei einem bestehenden Projekt: „My Account → Projects“, Projekt öffnen.
-2. Kontrolle: „Detected 2 layer board of 54×60mm“. In der Vorschau „PC A“/„PC B“ oben, „Tastatur/Maus“ unten, Trennstreifen in der Mitte, Unterseite „DeskHop-C C2“ (in der Vorschau gespiegelt, das ist richtig).
+2. Kontrolle: „Detected 2 layer board of 54×60mm“. In der Vorschau „PC A“/„PC B“ oben, „Tastatur/Maus“ unten, Trennstreifen in der Mitte, Unterseite „DeskHop-C C3“ (in der Vorschau gespiegelt, das ist richtig).
 3. Einstellungen (nur die fett gedruckten weichen von der Vorauswahl ab):
 
 | Feld | Wert | Begründung |
@@ -56,7 +56,7 @@ Schalter **PCB Assembly** einschalten. Vorausgewählt ist „Economic“; Felder
 Text für „Assembly remark“:
 
 ```
-USB connectors J101/J201 (top edge) and J102/J202 (bottom edge) overhang the board edge by up to 1.2 mm. Please leave a gap/milled slot between board and edge rails at these connectors. Please remove edge rails before delivery.
+USB connectors J101/J201 (top edge) and J102/J202 (bottom edge) overhang the board edge by up to 1.5 mm. Please leave a gap/milled slot between board and edge rails at these connectors. Please remove edge rails before delivery.
 ```
 
 Stencil-Schalter aus lassen. Haken bei den Assembly-Bedingungen setzen → **NEXT**.
@@ -66,7 +66,27 @@ Stencil-Schalter aus lassen. Haken bei den Assembly-Bedingungen setzen → **NEX
 1. Reiter „Bill of Materials“: **`bom_jlc.csv`** und **`cpl_jlc.csv`** hochladen („Upload BOM/CPL“).
 2. Erwartet: „28 parts detected“. Alle LCSC-Nummern mit der BOM vergleichen.
 3. **J102/J202 USB-A (C2880618)** erscheint mit Menge 0, gelbem ⓘ und **ohne Haken**: Hinweis „The processing of this component is difficult. A special component fee of €0.0275 per piece will be charged.“ (Assembly difficulty: High). **Haken setzen** – Menge springt auf 10. Ohne Haken werden die Buchsen nicht bestückt. Das darunter angebotene Einzelteil eines Fremdverkäufers nicht kaufen.
-4. Reiter „Component Placements“: 3D-Vorschau der Drehlagen. Am 10.12. blieb sie leer; dann weiter, die Prüfung erfolgt in der Freigabe durch „Confirm Parts Placement“ (Abschnitt 5).
+4. Reiter **„Component Placements“: Pflichtprüfung vor dem Bezahlen** (siehe Abschnitt 3a). Bleibt die Vorschau leer,
+   wird **nicht** weiterbestellt: Seite neu laden, anderen Browser nehmen oder später wiederkommen.
+
+## 3a. Prüfung der Bestückungsvorschau vor dem Bezahlen (Pflicht, seit 10.12.2026)
+
+Anlass: Rev. C2 wurde am 10.12.2026 bestellt, obwohl diese Vorschau leer geblieben war. In der später geladenen Vorschau
+überlappten sich die Wandler PS301/PS302 um 3,5 mm (eigener Footprint ohne Datenblattabgleich). Der Auftrag wurde
+storniert. Die Vorschau ist die einzige Ansicht mit JLCs eigenen Bauteilmodellen und damit die einzige unabhängige
+Gegenprüfung unserer Footprints, Drehlagen und Versätze.
+
+1. Gesamtansicht Oberseite in 2D und 3D als Screenshot.
+2. Je Zeile der Liste rechts anklicken und vergrößert (Lupe, mindestens 3 Schritte) einen Screenshot machen, mindestens für:
+   U104/U204, U102/U202, U101/U201, U103/U203, U105/U205, U106–U109/U206–U209, U301, PS301/PS302, J101/J201, J102/J202,
+   D101/D201, Y101/Y201.
+3. Prüfen (Claude mit `drehlagen_pruefliste.md` und Pad-Overlay):
+   - Pin-1-Punkt des JLC-Modells auf unserem Pad 1 (eckiges Pad bzw. Dreieck im Bestückungsdruck),
+   - Modell sitzt mittig auf den Pads (kein Versatz),
+   - **keine Überlappung von Bauteilkörpern (pinke Umrisse)**,
+   - Buchsen mit der Steckseite zur Kante, LED-Kathode laut Druck.
+4. Erst wenn jede Position abgehakt ist: „Quote & Order“. Abweichungen: `tools/jlc_korrekturen.csv` bzw. Footprint
+   korrigieren, `tools/export.sh`, neu hochladen und erneut prüfen.
 
 ## 4. Angebot, Warenkorb, Kasse
 
@@ -107,7 +127,7 @@ JLC legt zwei Freigaben vor (Mail und „Order History“). Nicht ungeprüft bes
 | U105/U205 Flash, U301 ISO7721 (SOIC-8) | Erfahrungswert 270° |
 | J101/J201 USB-C | Steckseite zur Platinenkante |
 | J102/J202 USB-A | Steckseite zur Kante (ragt bewusst über) |
-| PS301/PS302 Module | Pin 1 auf dem eckigen Pad; PS302 ist gegenüber PS301 um 180° gedreht (Eingang jeweils auf der speisenden Seite) |
+| PS301/PS302 Module | Pin 1 auf dem eckigen Pad; PS302 (oben) ist gegenüber PS301 (darunter) um 180° gedreht; **die Körper zeigen voneinander weg** (PS302 nach oben, PS301 nach unten) und überlappen nicht |
 | D101/D201 LED | Kathode laut Druck |
 | Y101/Y201 Quarz | Pin 1 laut Druck (Quarz mit 4 Pads, 2 davon Masse) |
 

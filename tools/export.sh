@@ -1,6 +1,7 @@
 #!/bin/bash
 # Fertigungs- und Dokumentationsexport (KiCad 9 im Container). Aufruf aus dem Projektverzeichnis.
 set -euo pipefail
+python3 "$(dirname "$0")/footprint_nachweis.py" || { echo "Abbruch: Footprint-Nachweis fehlgeschlagen"; exit 1; }
 cd "$(dirname "$0")/.."
 tools/kicad.sh '
 set -e

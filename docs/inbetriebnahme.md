@@ -70,6 +70,7 @@ Firmware selbst bauen: `firmware/build.sh` (Docker, Debian trixie, arm-none-eabi
 | M16 | Rückspeisung: nur PC B, Spannung an J101-VBUS messen (offen) | < 0,5 V | |
 | M17 | Kurzschluss an J102 (über 1-Ω-Last, kurz) | Port begrenzt/abgeschaltet, MCU läuft weiter, Wiederversuch nach 2 s | |
 | M18 | Temperatur PS301/PS302 und LDO U109/U209 nach 30 min Ein-PC-Betrieb | < 60 °C Oberfläche (Annahme) | |
+| M19 | EMV-Vorprüfung: Ein-PC-Betrieb, Mittelwellen-/UKW-Radio bzw. SDR neben dem Gerät, Wandler ein/aus (MOD_EN) vergleichen; Brummen/Pfeifen an USB-Audio des PCs prüfen | kein deutlicher Unterschied; sonst C303 (Y1, 1 nF, Raster 7,5 mm) bestücken und wiederholen | |
 
 ## 5. Bekannte offene Punkte
 

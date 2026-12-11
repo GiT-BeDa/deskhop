@@ -1,4 +1,4 @@
-// DeskHop-C Rev. C2 – 3D-druckbares Gehäuse (Wanne + Deckel), OpenSCAD.
+// DeskHop-C Rev. C3 – 3D-druckbares Gehäuse (Wanne + Deckel), OpenSCAD.
 // Koordinaten der Platine wie in KiCad: Ursprung oben links, x nach rechts, y nach unten (y = 0: Kante mit den PCs).
 // Im Modell liegt y = 0 hinten (große Y-Werte), die Tastatur/Maus-Kante vorne.
 // Maße der Buchsen: Datenblätter HRO TYPE-C-31-M-12 (LCSC C165948) und XKB U231-091N-4BLRA00-S (C2880618).
@@ -124,7 +124,8 @@ module platine() {
         c = P(p[0], p[1] == "hinten" ? 0 : PH);
         translate([c[0] - w / 2, p[1] == "hinten" ? c[1] - l + vor : c[1] - vor, Z_PO]) cube([w, l, h]);
     }
-    color("black") for (m = [[21.22, 8.2, 41.31, 14.8], [18.69, 15.31, 38.78, 21.89]]) {
+    // Wandlerkörper nach Datenblatt (Stiftreihe 0,7 mm vor der Rückseite), Rev. C3: PS302 oben, PS301 darunter
+    color("black") for (m = [[18.98, 7.55, 38.48, 13.55], [21.52, 17.75, 41.02, 23.75]]) {
         a = P(m[0], m[3]);
         translate([a[0], a[1], Z_PO]) cube([m[2] - m[0], m[3] - m[1], 10]);
     }

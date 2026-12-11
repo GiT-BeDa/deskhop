@@ -363,6 +363,14 @@
       },
       {
         "netclass": "Power",
+        "pattern": "*_MODOUT_L"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*_MODIN_L"
+      },
+      {
+        "netclass": "Power",
         "pattern": "*_AUX"
       },
       {

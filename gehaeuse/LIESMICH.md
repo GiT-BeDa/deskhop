@@ -1,4 +1,4 @@
-# Gehäuse DeskHop-C Rev. C2 (3D-Druck)
+# Gehäuse DeskHop-C Rev. C3 (3D-Druck)
 
 Zwei Teile: **Wanne** (`wanne.stl`) und **Deckel** (`deckel.stl`), Quelle `deskhop-c-gehaeuse.scad` (OpenSCAD, alle Maße
 als Einstellgrößen oben in der Datei). Außenmaß 64,8 × 58,8 × 20,8 mm.

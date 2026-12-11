@@ -13,7 +13,7 @@ Das Modul wird nur aus dem eigenen PC-Eingang gespeist, nie aus d_SYS: keine Sel
 """
 
 PROJECT = "DeskHop-C"
-REVISION = "C2"
+REVISION = "C3"
 
 # --------------------------------------------------------------------------------------------
 # Bauteilkatalog: Schlüssel -> (Symbol, Footprint, Wert, Hersteller-Teilenummer, Hersteller, LCSC)
@@ -39,6 +39,10 @@ PARTS = {
     "C4u7":  ("Device:C", C0402, "4.7uF 10V", "CL05A475MP5NRNC", "Samsung", "C23733"),
     "C10u":  ("Device:C", C0805, "10uF 25V", "CL21A106KAYNNNE", "Samsung", "C15850"),
     "C22u":  ("Device:C", C0805, "22uF 25V", "CL21A226MAQNNNE", "Samsung", "C45783"),
+    # EMV-Filter der Wandler nach YLPTEC F_S-1WR3 Datenblatt S. 4, Bild 2 / Tabelle 2: Lin = Lout = 4,7 uH
+    "L4u7":  ("Device:L", "deskhop:L_FTC252012", "4.7uH 1.8A", "FTC252012S4R7MBCA", "cjiang", "C5832374"),
+    # Y-Kondensator ueber die Trennung: nur Platz vorgesehen, NICHT bestueckt (kein LCSC-Teil -> nicht in BOM/CPL)
+    "CY":    ("Device:C", "Capacitor_THT:C_Disc_D8.0mm_W5.0mm_P7.50mm", "Y1 1nF 400VAC DNP", None, None, None),
     "LED":   ("Device:LED", "LED_SMD:LED_0603_1608Metric", "rot", "KT-0603R", "Hubei KENTO", "C2286"),
     "XTAL":  ("Device:Crystal_GND24", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", "12MHz 20pF", "X322512MSB4SI", "YXC", "C9002"),
     "RP2040": ("MCU_RaspberryPi:RP2040", "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm", "RP2040", "RP2040", "Raspberry Pi", "C2040"),
@@ -170,10 +174,15 @@ def domain(d):
     add(u(8), "SW", {"5": n("VBUS"), "4": n("MOD_EN"), "3": n("MOD_ISET"), "1": n("MODIN"), "2": G}, d, blk)
     add(r(21), "R15k", {"1": n("MOD_ISET"), "2": G}, d, blk)
     add(r(22), "R100k", {"1": n("MOD_EN"), "2": G}, d, blk)
-    add(c(27), "C4u7", {"1": n("MODIN"), "2": G}, d, blk)
+    # EMV-Eingangsfilter (Datenblatt Bild 2): Cin an der Quelle, Lin in Reihe zu +Vin des Moduls.
+    # Cin 10 uF/25 V 0805 statt 4,7 uF: bei 5 V Vorspannung bleiben wirksam >= 4,7 uF (Datenblatt: 4,7 uF).
+    add(c(27), "C10u", {"1": n("MODIN"), "2": G}, d, blk)
+    add(f"L{p}01", "L4u7", {"1": n("MODIN"), "2": n("MODIN_L")}, d, blk)
 
     # --- Energie von der anderen Domäne: Sekundärseite ----------------------------------------
     blk = "Modulausgang"
+    # EMV-Ausgangsfilter (Datenblatt Bild 2): Lout in Reihe zu +Vout, danach Cout 10 uF (Tabelle 1).
+    add(f"L{p}02", "L4u7", {"1": n("MODOUT_L"), "2": n("MODOUT")}, d, blk)
     add(c(28), "C10u", {"1": n("MODOUT"), "2": G}, d, blk)
     add(r(23), "R470_1206", {"1": n("MODOUT"), "2": G}, d, blk)
     add(r(24), "R470_1206", {"1": n("MODOUT"), "2": G}, d, blk)
@@ -191,13 +200,17 @@ add("U301", "ISO", {"1": "A_3V3", "4": "GND_A", "3": "A_UART_TX", "2": "A_UART_R
 add("C301", "C100n", {"1": "A_3V3", "2": "GND_A"}, "A", blk)
 add("C302", "C100n", {"1": "B_3V3", "2": "GND_B"}, "B", blk)
 # Isolationsmodule: Pin 1 +Vin, 2 -Vin, 5 -Vout, 7 +Vout
-add("PS301", "MOD", {"1": "A_MODIN", "2": "GND_A", "7": "B_MODOUT", "5": "GND_B"}, "X", blk)   # A -> B
-add("PS302", "MOD", {"1": "B_MODIN", "2": "GND_B", "7": "A_MODOUT", "5": "GND_A"}, "X", blk)   # B -> A
+add("PS301", "MOD", {"1": "A_MODIN_L", "2": "GND_A", "7": "B_MODOUT_L", "5": "GND_B"}, "X", blk)   # A -> B
+add("PS302", "MOD", {"1": "B_MODIN_L", "2": "GND_B", "7": "A_MODOUT_L", "5": "GND_A"}, "X", blk)   # B -> A
+# Y-Kondensator GND_A - GND_B (Platz fuer EMV-Nachbesserung, nicht bestueckt; Rastermass 7,5 mm ueberbrueckt den Trennstreifen)
+add("C303", "CY", {"1": "GND_A", "2": "GND_B"}, "X", blk)
 add("H301", "HOLE", {}, "X", "Mechanik")
 add("H302", "HOLE", {}, "X", "Mechanik")
 
 # Netze, die eine PWR_FLAG im Schaltplan brauchen (Einspeisung über passive Steckerpins)
-PWR_FLAGS = ["GND_A", "GND_B", "A_VBUS", "B_VBUS"]
+PWR_FLAGS = ["GND_A", "GND_B", "A_VBUS", "B_VBUS",
+             # hinter den EMV-Drosseln (passiv) gelten die Netze sonst als ungespeist
+             "A_MODIN_L", "B_MODIN_L", "A_MODOUT", "B_MODOUT"]
 
 
 def net_domain(net):

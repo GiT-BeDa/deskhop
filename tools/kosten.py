@@ -16,7 +16,7 @@ def unit(prices, qty):
             best = pr
     return best
 
-L = ["# Kostenaufstellung DeskHop-C (Rev. C2)\n",
+L = ["# Kostenaufstellung DeskHop-C (Rev. C3)\n",
      f"Bauteilpreise: JLCPCB-Teilekatalog, abgefragt {pre['abgefragt']} (Momentaufnahme, USD, ohne Steuern/Zoll/Versand). "
      "Staffelpreis jeweils für die Gesamtmenge der Serie. Status: **berechnet aus abgefragten Katalogpreisen**.\n",
      "| Teil | Hersteller-Nr. | LCSC | JLC-Typ | Lager | Stk/Platine | " + " | ".join(f"USD je Platine bei {n} Stk" for n in SERIEN) + " |",

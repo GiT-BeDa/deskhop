@@ -1,6 +1,7 @@
 #!/bin/bash
 # Gesamte Leiterplatte reproduzierbar neu erzeugen: Schaltplan/Netzliste, Platzierung, Routing, Masse, DRC.
 set -euo pipefail
+python3 "$(dirname "$0")/footprint_nachweis.py" || { echo "Abbruch: Footprint-Nachweis fehlgeschlagen"; exit 1; }
 cd "$(dirname "$0")/.."
 mkdir -p build
 gcc -O2 -Wall -shared -fPIC -o build/astar.so tools/astar.c

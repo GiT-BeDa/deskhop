@@ -178,7 +178,7 @@ def main():
     # Beschriftung
     for txt, x, y, layer, size, ang in [
         ("DeskHop-C " + design.REVISION, placement.XC, 20.0, pcbnew.B_SilkS, 1.0, 90),
-        ("Trennung 4 mm", placement.XC, 20.0, pcbnew.F_SilkS, 0.8, 90),
+        ("Trennung 4 mm", placement.XC, 41.6, pcbnew.F_SilkS, 0.8, 90),   # frei zwischen C303 und H302 (C3: Wandler queren y 20)
         ("PC A", 16.6, 1.2, pcbnew.F_SilkS, 0.9, 0), ("PC B", 45.4, 1.2, pcbnew.F_SilkS, 0.9, 0),
         ("Tastatur/Maus", 18.4, 47.6, pcbnew.F_SilkS, 0.8, 90), ("Tastatur/Maus", W - 18.4, 47.6, pcbnew.F_SilkS, 0.8, 90),
     ]:

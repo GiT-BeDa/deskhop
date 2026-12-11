@@ -8,4 +8,5 @@ Muster,Drehung,Versatz X,Versatz Y,Quelle,Sicherheit
 ^SIP7_F_S-1WR3,0,0,0,eigener Footprint,unbekannt – in Vorschau prüfen
 ^Crystal_SMD_3225,0,0,0,kein Eintrag,unbekannt – in Vorschau prüfen
 ^LED_0603,0,0,0,kein Eintrag,Polarität in Vorschau prüfen
+^L_FTC252012,0,0,0,ungepolt (Drossel),unkritisch
 ^[RC]_(0402|0603|0805|1206),0,0,0,ungepolt,unkritisch

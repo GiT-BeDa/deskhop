@@ -18,7 +18,7 @@ for k in $(seq $OFF $((OFF + N - 1))); do
   cp hw/deskhop-c.kicad_pro hw/deskhop-c.kicad_dru hw/deskhop-c.kicad_sch hw/fp-lib-table hw/sym-lib-table $d/
   ln -s ../../../hw/lib $d/lib
   (
-    E="PCB_FILE=/p/$d/deskhop-c.kicad_pcb ROUTING_JSON=/p/$d/routing.json DRC_JSON=/p/$d/drc.json PF_SEED=$k PF_ITERS=${PF_ITERS:-120} GND_ROUNDS=${GND_ROUNDS:-4} PF_ITERS2=${PF_ITERS2:-40}"
+    E="PCB_FILE=/p/$d/deskhop-c.kicad_pcb ROUTING_JSON=/p/$d/routing.json DRC_JSON=/p/$d/drc.json PF_SEED=$k PF_ITERS=${PF_ITERS:-120} GND_ROUNDS=${GND_ROUNDS:-8} PF_ITERS2=${PF_ITERS2:-60}"
     tools/kicad.sh "$E python3 -u tools/router2.py > $d/router2.log 2>&1; $E python3 tools/finish.py > $d/finish.log 2>&1;
       kicad-cli pcb drc --schematic-parity --severity-all --format json --output $d/drc.json $d/deskhop-c.kicad_pcb >/dev/null 2>&1;
       for r in 1 2; do $E python3 tools/finish.py --fanout >> $d/finish.log 2>&1;

@@ -21,7 +21,7 @@ def txt(p):
         return None
 
 
-L = ["# Prüfbericht DeskHop-C (Rev. C2)\n",
+L = ["# Prüfbericht DeskHop-C (Rev. C3)\n",
      f"Erstellt: {datetime.date.today().isoformat()} durch `tools/pruefbericht.py` aus den Prüfausgaben im Ordner `build/`.\n",
      "Evidenzstufen: **berechnet** · **simuliert** · **kompiliert** · **geometrisch geprüft** (KiCad ERC/DRC) · **gemessen**. "
      "Gemessen wurde nichts; es existiert keine Hardware.\n",
@@ -54,7 +54,7 @@ L.append("| Domänentrennung ≥ 3,5 mm (Kupfer und Bohrungen A↔B) | eigene DR
 rt = load(B("build", "routing.json"))
 if rt:
     nv_ = sum(x["vias"] for x in rt["nets"].values())
-    L.append(f"| Entflechtung | eigener Router `tools/router2.py` (PathFinder) | {len(rt['nets'])} Netze, {nv_} Vias, Konflikte laut Router: {len(rt['konflikte'])} | Werkzeugaussage, maßgeblich ist die DRC |")
+    L.append(f"| Entflechtung | eigener Router `tools/router2.py` (PathFinder) | {len(rt['nets'])} Netze, {nv_} Vias, Endstand laut Router: {'konfliktfrei' if rt.get('ok') else 'Konflikte in ' + ', '.join(rt['konflikte'])} | Werkzeugaussage, maßgeblich ist die DRC |")
 
 ht = txt(B("build", "hosttest.txt"))
 L.append(f"| Firmware-Stromlogik, Hosttests | `firmware/tests/test_power_logic.c`, gcc -Wall -Wextra -Werror | {ht or 'nicht durchgeführt'} | simuliert (Logik auf dem PC) |")
@@ -91,9 +91,12 @@ if drc:
     L.append("")
 L.append("## Entstehung der Leiterplatte\n")
 L.append("- Entflechtung mit eigenem Router (`tools/router2.py`): Massepads erhalten zuerst kurze Stichleitungen zu Vias, danach werden die Signale per PathFinder verhandelt; abgetrennte Masse-Teilflächen werden über Brücken angebunden und die Signale darum herum neu verhandelt.")
-L.append("- Rev. C2: Domäne B ist das Spiegelbild von A (beide PCs oben, Tastatur/Maus unten). Der RP2040-Kern mit Flash, Quarz, Entkopplung und USB-C-Eingang ist auf B verschoben statt gespiegelt, weil sich der Chip auf derselben Lage nicht spiegeln lässt; mit gespiegeltem Umfeld kreuzten sich XIN/XOUT und QSPI, die Masse zerfiel in Inseln.")
+L.append("- Rev. C3 EMV: Ein- und Ausgangsfilter der Wandler nach YLPTEC-Datenblatt S. 4 (Bild 2, Tabelle 2): Lin = Lout = 4,7 uH (CJIANG FTC252012S4R7MBCA, C5832374, 1,8 A, 150 mOhm, vergossen), Cin 10 uF/25 V 0805 (bei 5 V Vorspannung wirksam >= 4,7 uF), Cout 10 uF. Lout liegt in +Vout (im Datenblattbild ist die Drossel an der mit -Vout beschrifteten Leitung gezeichnet; fuer die Gegentaktdaempfung gleichwertig, Masse bleibt durchgehend). Filter sitzen zwischen den Stiftreihen der Wandler (Schleifen kurz). Platz fuer einen Y-Kondensator GND_A-GND_B (C303, Scheibe Raster 7,5 mm, Y1 z. B. 1 nF), nicht bestueckt; Kriechstrecke zwischen den Pads > 5,5 mm. Gemessen ist nichts.")
+L.append("- Rev. C3 (10.12.2026): Wandler-Footprint SIP7_F_S-1WR3 nach Datenblatt berichtigt (Stiftreihe 0,7 mm vor der Rückseite, Körper 5,3 mm zur Beschriftungsseite); PS302 liegt oben (Körper nach oben), PS301 darunter (Körper nach unten). In Rev. C2 hätten sich die Körper um 3,5 mm überlappt; C2 wurde bestellt und vor der Fertigung storniert. Eigene Footprints werden seither mit tools/footprint_nachweis.py gegen hw/lib/datenblatt_nachweis.csv geprüft.")
+L.append("- seit Rev. C2: Domäne B ist das Spiegelbild von A (beide PCs oben, Tastatur/Maus unten). Der RP2040-Kern mit Flash, Quarz, Entkopplung und USB-C-Eingang ist auf B verschoben statt gespiegelt, weil sich der Chip auf derselben Lage nicht spiegeln lässt; mit gespiegeltem Umfeld kreuzten sich XIN/XOUT und QSPI, die Masse zerfiel in Inseln.")
 L.append("- Mit dieser Platzierung wurden 8 Varianten (unterschiedliche Netzreihenfolge, `tools/route_parallel.sh`) gerechnet; übernommen wurde Variante v4 mit 0 Fehlern, 0 offenen Verbindungen und 0 Paritätsabweichungen.")
-L.append("- Masseflächen: Abstand 0,2 mm, Mindestbreite 0,15 mm, Wärmefallen 0,2/0,25 mm; Masse-Vias zunächst im 2-mm-Raster je Domäne, danach auf mindestens 3,5 mm Abstand ausgedünnt (`tools/thin_vias.py`; 238 von 303 Rastervias entfernt, nur wo keine Masseinsel entsteht).\n")
+L.append("- Masseflächen: Abstand 0,2 mm, Mindestbreite 0,15 mm, Wärmefallen 0,2/0,25 mm; Masse-Vias zunächst im 2-mm-Raster je Domäne, danach auf mindestens 3,5 mm Abstand ausgedünnt (`tools/thin_vias.py`; Rev. C3: 222 von 290 Rastervias entfernt, nur wo keine Masseinsel entsteht).\n")
+L.append("- Rev. C3 Entflechtung: Lauf var_c3c, Variante v25 (Masseanbindung GND_ROUNDS=8, PF_ITERS2=60). Eine Masse-Teilfläche an U101 Pin 2 (ESD-Schutz USB A) blieb abgetrennt; von Hand angebunden: Via GND_A bei (9,0 / 11,0) mm rechts neben dem Pin mit kurzer Leitung auf F.Cu, dafür A_UDP auf B.Cu um 0,25 mm nach links verlegt (`tools/nacharbeit_c3_u101.py`). Danach Masse je Domäne eine zusammenhängende Fläche (geprüft mit `finish.zone_components`).\n")
 L.append("## Nicht geprüft\n")
 L.append("- Drehlagen in der CPL gegenüber der JLC-Bibliothek: korrigiert nach Erfahrungswerten (`tools/jlc_korrekturen.csv`), für SOT-583, QFN-56, USB-A, Quarz, Module ohne Beleg; Abgleich mit den EasyEDA-Footprints war nicht abrufbar. Kontrolle nach `release/fertigung/drehlagen_pruefliste.md` in der JLC-Vorschau, Bestelloption „Confirm Parts Placement“.")
 L.append("- Signalqualität USB/QSPI, EMV, thermisches Verhalten, Isolationsfestigkeit der gefertigten Platine.")

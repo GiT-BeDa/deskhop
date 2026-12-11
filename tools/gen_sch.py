@@ -232,7 +232,7 @@ def main():
     sch = [Sym("kicad_sch"), [Sym("version"), 20250114], [Sym("generator"), "eeschema"], [Sym("generator_version"), "9.0"],
            [Sym("uuid"), ROOT_UUID], [Sym("paper"), "A1"],
            [Sym("title_block"), [Sym("title"), "DeskHop-C – zwei RP2040, USB-C, Versorgung aus einem PC"],
-            [Sym("date"), "2026-12-09"], [Sym("rev"), design.REVISION],
+            [Sym("date"), "2026-12-10"], [Sym("rev"), design.REVISION],
             [Sym("comment"), 1, "Grundlage: github.com/hrvach/deskhop (GPL-3.0). Digitaler Entwurf, nicht am Gerät gemessen."]],
            [Sym("lib_symbols")] + list(libsyms.values())]
     sch += items + symbols

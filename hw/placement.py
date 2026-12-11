@@ -1,6 +1,6 @@
 """Platzierung (mm, Platinenursprung links oben, y nach unten). Domäne A links, Domäne B rechts.
 
-Anschlusslage (Rev. C2): beide USB-C zu den PCs an der Oberkante (hinten), beide USB-A für Tastatur/Maus an der
+Anschlusslage (seit Rev. C2): beide USB-C zu den PCs an der Oberkante (hinten), beide USB-A für Tastatur/Maus an der
 Unterkante (vorne). Domäne B ist deshalb das Spiegelbild von A an der Mittelachse (x' = W - x, y gleich).
 Bauteile selbst lassen sich auf derselben Seite nicht spiegeln; gen_pcb.py wählt für jedes B-Bauteil die
 günstigere der beiden Drehungen, die die Gehäuseabmessungen erhalten (-r oder 180 - r).
@@ -17,7 +17,10 @@ A = {
     "R03": (9.0, 14.4, 90), "R04": (10.1, 14.4, 90),
     "C01": (15.4, 3.0, 90),
     # Modulspeisung (Primärseite des Moduls zur anderen Domäne)
-    "U08": (19.0, 4.0, 0), "R21": (19.0, 6.8, 0), "R22": (16.2, 6.8, 90), "C27": (23.6, 7.0, 0),
+    "U08": (19.0, 4.0, 0), "R21": (19.0, 6.4, 0), "R22": (16.2, 6.8, 90),
+    # EMV-Eingangsfilter zwischen den Stiftreihen der Wandler (kurze Schleife Modul - Lin - Cin - GND):
+    # L01 = Lin (Pad 1 MODIN rechts, Pad 2 MODIN_L links über PS301 Pin 1), C27 = Cin, Masse-Pad an PS-Pin GND_A
+    "L01": (23.15, 15.65, 180), "C27": (26.45, 15.65, 0),
     # Quellenwahl, 3,3 V
     "U02": (16.0, 10.8, 0), "R05": (13.6, 12.6, 0), "R06": (13.6, 13.6, 0), "R07": (17.9, 8.6, 90),
     "C02": (16.3, 14.4, 0), "C03": (17.9, 11.4, 90),
@@ -41,7 +44,9 @@ A = {
     "U06": (14.2, 36.4, 0), "R13": (17.2, 37.2, 90), "R14": (17.2, 35.0, 90),
     "R19": (19.0, 34.2, 90), "R20": (19.0, 36.4, 90),
     # Modulausgang (Sekundärseite des Moduls von der anderen Domäne)
-    "C28": (21.1, 23.8, 90), "R23": (18.4, 25.8, 90), "R24": (24.4, 24.6, 90), "U09": (21.9, 28.8, 0),
+    # L02 = Lout (Pad 1 an PS302 Pin 7, Pad 2 MODOUT), C28 = Cout direkt dahinter
+    "L02": (19.9, 15.65, 90), "C28": (19.9, 19.2, 90),
+    "R23": (18.4, 25.8, 90), "R24": (23.9, 25.5, 0), "U09": (21.9, 28.8, 0),
 }
 
 # Mitte: Trennbauteile (spiegelsymmetrisch zur Mittelachse)
@@ -51,8 +56,15 @@ X = {
     "C302": (XC + 4.4, H / 2 + 1.4, 90),
     # Module: Trennachse zwischen Pin 2 und Pin 5 liegt 1,27 mm links der Footprintmitte.
     # Beide Eingänge liegen oben (Modulspeisung U08 je Domäne an der Oberkante), daher beide Module oben.
-    "PS301": (XC + 1.27, 11.5, 0),          # A -> B, Eingang links
-    "PS302": (XC - 1.27, 18.6, 180),        # B -> A, Eingang rechts
+    # Rev. C3: Stiftreihe sitzt 0,7 mm vor der Rückseite, der Körper ragt 5,3 mm zur Pin-1-links-Seite (+y bei 0°).
+    # Die Drehung ist durch die Trennachse festgelegt (PS301 Eingang links = 0°, PS302 Eingang rechts = 180°),
+    # deshalb muss PS302 OBEN liegen (Körper nach oben) und PS301 darunter (Körper nach unten). In Rev. C2 war
+    # es umgekehrt: die Körper hätten sich um 3,5 mm überlappt.
+    # Abstand der Stiftreihen 5,6 mm: dazwischen liegen die EMV-Filter (Lin/Cin bzw. Lout) beider Seiten.
+    "PS302": (XC - 1.27, 12.85, 180),       # B -> A, Eingang rechts, Körper y 7,55..13,55
+    "PS301": (XC + 1.27, 18.45, 0),         # A -> B, Eingang links, Körper y 17,75..23,75
+    # Y-Kondensator GND_A-GND_B, nur Platz (nicht bestückt), Raster 7,5 mm über den Trennstreifen
+    "C303": (XC - 3.75, 33.5, 0),          # Footprint-Ursprung = Pad 1 -> Pads bei XC -+ 3,75 (außerhalb des Streifens)
     "H301": (XC, 3.6, 0),
     "H302": (XC, H - 3.6, 0),
 }
@@ -71,8 +83,15 @@ B_SHIFT = {}
 B_POS = {
     # Quellenwahl und 3,3 V in der Spalte zwischen Modul PS301/PS302 und Flash
     "R07": (44.9, 8.3, 90), "U02": (42.65, 9.6, 180), "R05": (43.1, 11.6, 180), "R06": (43.1, 12.6, 180),
-    "C03": (42.5, 14.1, 0), "U03": (40.55, 17.4, 90), "C02": (43.4, 20.1, 90), "C04": (40.0, 21.0, 90),
-    "R17": (44.2, 22.4, 0), "R18": (44.2, 23.4, 0),
+    "C03": (42.5, 13.9, 0),
+    # Rev. C3: LDO mit Ein-/Ausgangskondensator rechts neben/unter PS301 (dessen Körper reicht bis x 41,5)
+    "U03": (43.3, 20.1, 90), "C02": (45.1, 23.2, 0), "C04": (42.25, 23.4, 90),
+    # Cout der B-Seite: das Spiegelbild läge im Körper von PS301 (asymmetrisch versetzt) -> rechts daneben
+    "C28": (42.6, 16.25, 90),
+    # zweiter Grundlastwiderstand der B-Seite: Spiegelbild läge unter PS301 -> freie Fläche über J202
+    "R23": (37.5, 38.5, 0),
+    # Spannungsteiler SYS_SENSE (unkritisch) in die freie Fläche unter U209
+    "R17": (38.0, 31.4, 0), "R18": (38.0, 32.4, 0),
     # Prüfpunkte und Pull-ups der USB-A-Seite in freie Flächen
     "TP01": (43.9, 26.0, 0), "TP02": (43.9, 28.2, 0), "TP04": (43.9, 30.4, 0), "TP03": (47.0, 32.6, 0),
     "R15": (55.6, 36.6, 0), "R16": (55.6, 37.6, 0),
